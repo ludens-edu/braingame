@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 브레인 게임</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0f0c29;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+    user-select: none;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 8px;
+    text-shadow: 0 0 20px rgba(255,255,255,0.5);
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 30px;
+  }
+
+  .scoreboard {
+    display: flex;
+    gap: 40px;
+    margin-bottom: 30px;
+  }
+
+  .score-box {
+    text-align: center;
+  }
+
+  .score-label {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .score-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #a78bfa;
+  }
+
+  .game-board {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin-bottom: 30px;
+  }
+
+  .center-circle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    background: #1a1a2e;
+    border-radius: 50%;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.1);
+  }
+
+  .btn {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border: none;
+    cursor: pointer;
+    transition: filter 0.1s, transform 0.1s;
+    filter: brightness(0.4);
+  }
+
+  .btn:hover { filter: brightness(0.6); }
+  .btn.active { filter: brightness(1.3) !important; transform: scale(0.96); }
+
+  .btn-top-left {
+    top: 0; left: 0;
+    background: #ef4444;
+    border-radius: 100% 0 0 0;
+  }
+
+  .btn-top-right {
+    top: 0; right: 0;
+    background: #3b82f6;
+    border-radius: 0 100% 0 0;
+  }
+
+  .btn-bottom-left {
+    bottom: 0; left: 0;
+    background: #22c55e;
+    border-radius: 0 0 0 100%;
+  }
+
+  .btn-bottom-right {
+    bottom: 0; right: 0;
+    background: #f59e0b;
+    border-radius: 0 0 100% 0;
+  }
+
+  .status {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 20px;
+    min-height: 28px;
+    text-align: center;
+  }
+
+  .start-btn {
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.5);
+    letter-spacing: 1px;
+  }
+
+  .start-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(124,58,237,0.7);
+  }
+
+  .start-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .level-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    background: rgba(167,139,250,0.2);
+    border: 1px solid rgba(167,139,250,0.4);
+    border-radius: 20px;
+    font-size: 0.8rem;
+    color: #a78bfa;
+    margin-bottom: 20px;
+  }
+
+  .streak {
+    font-size: 0.85rem;
+    color: #f59e0b;
+    margin-bottom: 8px;
+    min-height: 20px;
+  }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)}
+    60%{transform:translateX(-6px)}
+    80%{transform:translateX(6px)}
+  }
+
+  .shake { animation: shake 0.4s ease; }
+
+  @keyframes pulse {
+    0%,100%{opacity:1}
+    50%{opacity:0.5}
+  }
+
+  .pulse { animation: pulse 0.8s ease infinite; }
+</style>
+</head>
+<body>
+
+<h1>🧠 브레인 게임</h1>
+<p class="subtitle">패턴을 기억하고 따라 누르세요!</p>
+
+<div class="scoreboard">
+  <div class="score-box">
+    <div class="score-label">현재 점수</div>
+    <div class="score-value" id="score">0</div>
+  </div>
+  <div class="score-box">
+    <div class="score-label">최고 점수</div>
+    <div class="score-value" id="best">0</div>
+  </div>
+  <div class="score-box">
+    <div class="score-label">단계</div>
+    <div class="score-value" id="round">-</div>
+  </div>
+</div>
+
+<div class="level-badge" id="levelBadge">시작 전</div>
+
+<div class="game-board" id="board">
+  <button class="btn btn-top-left"     id="btn0" onclick="playerPress(0)"></button>
+  <button class="btn btn-top-right"    id="btn1" onclick="playerPress(1)"></button>
+  <button class="btn btn-bottom-left"  id="btn2" onclick="playerPress(2)"></button>
+  <button class="btn btn-bottom-right" id="btn3" onclick="playerPress(3)"></button>
+  <div class="center-circle" id="centerEmoji">🧠</div>
+</div>
+
+<div class="streak" id="streak"></div>
+<div class="status" id="status">버튼을 눌러 시작하세요</div>
+<button class="start-btn" id="startBtn" onclick="startGame()">게임 시작</button>
+
+<script>
+  const COLORS = ['red','blue','green','yellow'];
+  const EMOJIS = ['🔴','🔵','🟢','🟡'];
+  const SOUNDS = [261.6, 329.6, 392.0, 523.3]; // C4 E4 G4 C5
+
+  let sequence = [];
+  let playerSeq = [];
+  let score = 0;
+  let best = parseInt(localStorage.getItem('brainBest') || '0');
+  let playing = false;
+  let canClick = false;
+  let streak = 0;
+  let audioCtx;
+
+  document.getElementById('best').textContent = best;
+
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  function playSound(index, duration = 0.3, isWrong = false) {
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = isWrong ? 'sawtooth' : 'sine';
+      osc.frequency.value = isWrong ? 120 : SOUNDS[index];
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + duration);
+    } catch(e) {}
+  }
+
+  function flashBtn(index, duration = 400) {
+    return new Promise(resolve => {
+      const btn = document.getElementById('btn' + index);
+      btn.classList.add('active');
+      playSound(index, duration / 1000);
+      setTimeout(() => {
+        btn.classList.remove('active');
+        resolve();
+      }, duration);
+    });
+  }
+
+  function setStatus(msg, cls = '') {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = 'status ' + cls;
+  }
+
+  function setLevel(round) {
+    const badge = document.getElementById('levelBadge');
+    if (round <= 3)       badge.textContent = '🌱 입문';
+    else if (round <= 6)  badge.textContent = '⚡ 보통';
+    else if (round <= 10) badge.textContent = '🔥 어려움';
+    else if (round <= 15) badge.textContent = '💀 지옥';
+    else                  badge.textContent = '🧠 천재';
+  }
+
+  function getSpeed(round) {
+    return Math.max(300, 700 - round * 30);
+  }
+
+  async function playSequence() {
+    canClick = false;
+    setStatus('잘 보세요...', 'pulse');
+    document.getElementById('centerEmoji').textContent = '👀';
+    await sleep(600);
+
+    const speed = getSpeed(sequence.length);
+    for (let i = 0; i < sequence.length; i++) {
+      await flashBtn(sequence[i], speed);
+      await sleep(speed * 0.3);
+    }
+
+    document.getElementById('centerEmoji').textContent = '❓';
+    setStatus(`${sequence.length}개의 패턴을 따라 누르세요!`);
+    canClick = true;
+    playerSeq = [];
+  }
+
+  async function startGame() {
+    sequence = [];
+    playerSeq = [];
+    score = 0;
+    streak = 0;
+    playing = true;
+    document.getElementById('score').textContent = 0;
+    document.getElementById('round').textContent = 1;
+    document.getElementById('streak').textContent = '';
+    document.getElementById('startBtn').disabled = true;
+    await nextRound();
+  }
+
+  async function nextRound() {
+    sequence.push(Math.floor(Math.random() * 4));
+    document.getElementById('round').textContent = sequence.length;
+    setLevel(sequence.length);
+    await sleep(500);
+    await playSequence();
+  }
+
+  async function playerPress(index) {
+    if (!canClick || !playing) return;
+    canClick = false;
+
+    await flashBtn(index, 250);
+    playerSeq.push(index);
+
+    const pos = playerSeq.length - 1;
+
+    if (playerSeq[pos] !== sequence[pos]) {
+      // Wrong!
+      playSound(0, 0.6, true);
+      document.getElementById('centerEmoji').textContent = '💥';
+      document.getElementById('board').classList.add('shake');
+      setStatus('틀렸어요! 게임 오버 😢');
+      setTimeout(() => document.getElementById('board').classList.remove('shake'), 400);
+
+      if (score > best) {
+        best = score;
+        localStorage.setItem('brainBest', best);
+        document.getElementById('best').textContent = best;
+      }
+
+      document.getElementById('streak').textContent = '';
+      await sleep(1200);
+      document.getElementById('centerEmoji').textContent = '🧠';
+      playing = false;
+      canClick = false;
+      document.getElementById('startBtn').disabled = false;
+      setStatus('다시 도전해보세요!');
+      document.getElementById('round').textContent = '-';
+      document.getElementById('levelBadge').textContent = '시작 전';
+      return;
+    }
+
+    if (playerSeq.length === sequence.length) {
+      // Round complete!
+      streak++;
+      score += sequence.length * (streak >= 3 ? 2 : 1);
+      document.getElementById('score').textContent = score;
+
+      const streakEl = document.getElementById('streak');
+      if (streak >= 3) {
+        streakEl.textContent = `🔥 ${streak}연속 콤보! (x2 보너스!)`;
+      } else if (streak >= 2) {
+        streakEl.textContent = `✨ ${streak}연속!`;
+      } else {
+        streakEl.textContent = '';
+      }
+
+      document.getElementById('centerEmoji').textContent = '✅';
+      setStatus('정답! 훌륭해요! 🎉');
+      await sleep(800);
+      await nextRound();
+    } else {
+      canClick = true;
+    }
+  }
+
+  function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', e => {
+    const map = { 'a': 0, 'd': 1, 'z': 2, 'x': 3,
+                  'ArrowLeft': 0, 'ArrowRight': 1,
+                  'ArrowUp': 0, 'ArrowDown': 2 };
+    if (map[e.key] !== undefined) playerPress(map[e.key]);
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (!playing) startGame();
+    }
+  });
+</script>
+</body>
+</html>
